@@ -30,7 +30,14 @@ return {
 			},
 			pickers = {
 				find_files = { theme = "dropdown" },
-				live_grep = { theme = "dropdown" },
+				live_grep = {
+					theme = "dropdown",
+					-- Les espaces deviennent ".*" : « foo bar » trouve les lignes
+					-- contenant foo puis bar, sans exiger la phrase exacte
+					on_input_filter_cb = function(prompt)
+						return { prompt = prompt:gsub("%s+", ".*") }
+					end,
+				},
 			},
 		})
 		telescope.load_extension('fzf')
