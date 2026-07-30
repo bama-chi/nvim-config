@@ -1,5 +1,10 @@
 vim.g.mapleader = " "
 
+-- Numérotation hybride : numéro absolu sur la ligne courante,
+-- distance relative sur les autres (pratique pour 5j, 3k, d7j…)
+vim.opt.number = true
+vim.opt.relativenumber = true
+
 -- Configuration de la persistance de l'historique
 local undodir = vim.fn.expand('~/.local/share/nvim/undodir')
 
