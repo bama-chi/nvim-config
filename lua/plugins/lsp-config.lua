@@ -19,7 +19,8 @@ return {
 		config = function()
 			require("mason-lspconfig").setup({
 				ensure_installed = { "lua_ls", "pylsp" },
-				automatic_installation = true,
+				-- stylua est un formatter (none-ls), pas un serveur LSP
+				automatic_enable = { exclude = { "stylua" } },
 			})
 		end
 	},
@@ -27,11 +28,10 @@ return {
 		"neovim/nvim-lspconfig",
 		event = { "BufReadPre", "BufNewFile" },
 		config = function()
-			local lspconfig = require("lspconfig")
 			local capabilities = require('cmp_nvim_lsp').default_capabilities()
 
 			-- Configuration commune pour tous les serveurs
-			local default_config = {
+			vim.lsp.config("*", {
 				capabilities = capabilities,
 				flags = {
 					debounce_text_changes = 150,
@@ -47,10 +47,10 @@ return {
 					vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
 					vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, opts)
 				end,
-			}
+			})
 
 			-- Configuration spécifique pour lua_ls
-			lspconfig.lua_ls.setup(vim.tbl_deep_extend("force", default_config, {
+			vim.lsp.config("lua_ls", {
 				settings = {
 					Lua = {
 						diagnostics = {
@@ -65,10 +65,10 @@ return {
 						},
 					},
 				},
-			}))
+			})
 
 			-- Configuration pour pylsp
-			lspconfig.pylsp.setup(vim.tbl_deep_extend("force", default_config, {
+			vim.lsp.config("pylsp", {
 				settings = {
 					pylsp = {
 						plugins = {
@@ -79,7 +79,11 @@ return {
 						},
 					},
 				},
-			}))
+			})
+
+			-- mason-lspconfig (automatic_enable) active déjà les serveurs
+			-- installés ; cet appel couvre le cas d'un serveur présent hors Mason
+			vim.lsp.enable({ "lua_ls", "pylsp" })
 
 			-- Configuration des diagnostics
 			vim.diagnostic.config({
