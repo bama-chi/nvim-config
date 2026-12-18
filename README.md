@@ -146,7 +146,8 @@ Leader = `Espace`.
 | Touche | Mode | Action |
 |---|---|---|
 | `Ctrl+f` | n | Telescope : chercher un fichier |
-| `<leader>f` | n | Telescope : grep dans le projet (ripgrep) |
+| `<leader>f` | n | Telescope : grep du texte tel quel dans le projet (ripgrep) |
+| `<leader>F` | n | Telescope : grep regex dans le projet |
 | `<leader>w` | n, v | Telescope : grep du mot sous le curseur / de la sélection |
 | `<leader>/` | n | Telescope : chercher dans le fichier courant |
 | `<leader>b` | n | Telescope : buffers ouverts |
@@ -160,6 +161,7 @@ Leader = `Espace`.
 | `<leader>u` | n | Undotree : basculer l'historique d'annulation |
 | `K` | n | LSP : documentation sous le curseur |
 | `gd` | n | LSP : aller à la définition (Telescope s'il y en a plusieurs) |
+| `Ctrl+w gd` | n | LSP : définition dans un nouvel onglet |
 | `grr` | n | LSP : références (Telescope) |
 | `gri` | n | LSP : implémentations (Telescope) |
 | `gO` | n | LSP : symboles du fichier (Telescope) |
@@ -191,6 +193,7 @@ Dans Neovim : `:Lazy` (plugins), `:Mason` (LSP/outils), `:TSUpdate` (parsers Tre
 - **Keymaps LSP via `LspAttach`** : ils ne sont pas dans le `on_attach` de `vim.lsp.config("*")`, car un serveur qui définit son propre `on_attach` (comme `dbt`) le remplacerait.
 - **API LSP** : `lsp-config.lua` utilise l'API native `vim.lsp.config` / `vim.lsp.enable` de Neovim 0.11 (l'ancien framework `require('lspconfig')` est déprécié). nvim-lspconfig reste installé car il fournit les définitions des serveurs. mason-lspconfig (v2) active automatiquement les serveurs installés ; `stylua` est exclu de cette activation car c'est un formatter (none-ls), pas un serveur LSP.
 - **Le formatage LSP est désactivé volontairement** (`documentFormattingProvider = false` dans `lsp-config.lua`) : c'est none-ls (stylua, black, isort) qui formate, via un autocmd `BufWritePre`.
+- **Exclusions des recherches Telescope** : la liste `excluded` en haut de `telescope.lua` (`.git/`, `node_modules/`, `target/`, `dbt_packages/`, `logs/`, `*.log`) est passée à ripgrep pour la recherche de fichiers et le grep. ripgrep respecte aussi le `.gitignore` (seulement dans un dépôt git) et un fichier `.ignore` à la racine du projet, en syntaxe gitignore, même hors git.
 - **Undo persistant** : l'historique d'annulation survit à la fermeture, stocké dans `~/.local/share/nvim/undodir` (créé automatiquement).
 
 ## dbt

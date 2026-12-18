@@ -69,9 +69,9 @@ return {
 					local function map(lhs, rhs, desc)
 						vim.keymap.set("n", lhs, rhs, vim.tbl_extend("force", opts, { desc = desc }))
 					end
-					local function picker(name)
+					local function picker(name, picker_opts)
 						return function()
-							require("telescope.builtin")[name]()
+							require("telescope.builtin")[name](picker_opts)
 						end
 					end
 					map("K", vim.lsp.buf.hover, "LSP : documentation")
@@ -80,6 +80,9 @@ return {
 					-- s'il n'y a qu'un seul résultat. grr, gri et gO remplacent les
 					-- raccourcis natifs de Neovim, qui ouvrent la quickfix.
 					map("gd", picker("lsp_definitions"), "LSP : définition")
+					-- Comme Ctrl+w gf : la définition dans un nouvel onglet (s'il y a
+					-- plusieurs résultats, Telescope s'ouvre ; Ctrl+t y ouvre un onglet)
+					map("<C-w>gd", picker("lsp_definitions", { jump_type = "tab" }), "LSP : définition dans un nouvel onglet")
 					map("grr", picker("lsp_references"), "LSP : références")
 					map("gri", picker("lsp_implementations"), "LSP : implémentations")
 					map("gO", picker("lsp_document_symbols"), "LSP : symboles du fichier")

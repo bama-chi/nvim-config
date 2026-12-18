@@ -1,3 +1,23 @@
+-- Dossiers et fichiers exclus de toutes les recherches (fichiers et grep).
+-- Syntaxe .gitignore : « dossier/ » exclut ce dossier à n'importe quelle
+-- profondeur, « *.ext » tous les fichiers de cette extension.
+-- Les fichiers listés dans le .gitignore (dans un dépôt git) ou dans un
+-- .ignore à la racine du projet sont aussi exclus.
+local excluded = {
+	".git/",
+	"node_modules/",
+	"target/",
+	"dbt_packages/",
+	"logs/",
+	"*.log",
+}
+
+-- --hidden : inclure les fichiers cachés (.env.example, .sqlfluff…)
+local rg_filters = { "--hidden" }
+for _, glob in ipairs(excluded) do
+	table.insert(rg_filters, "--glob=!" .. glob)
+end
+
 -- Raccourci vers un picker builtin (telescope est chargé au premier appel)
 local function builtin(name, opts)
 	return function()
@@ -16,6 +36,17 @@ return {
 	keys = {
 		{ "<C-f>", builtin("find_files"), desc = "Telescope : fichiers" },
 		{ "<leader>f", builtin("live_grep"), desc = "Telescope : grep dans le projet" },
+		{
+			"<leader>F",
+			-- on_input_filter_cb remplacé : le prompt part tel quel à ripgrep
+			builtin("live_grep", {
+				prompt_title = "Live Grep (regex)",
+				on_input_filter_cb = function(prompt)
+					return { prompt = prompt }
+				end,
+			}),
+			desc = "Telescope : grep regex dans le projet",
+		},
 		{ "<leader>w", builtin("grep_string"), mode = { "n", "v" }, desc = "Telescope : grep du mot / de la sélection" },
 		{ "<leader>b", builtin("buffers"), desc = "Telescope : buffers ouverts" },
 		{ "<leader>d", builtin("diagnostics"), desc = "Telescope : diagnostics du projet" },
@@ -50,9 +81,9 @@ return {
 				results_title = false,
 				winblend = 0,
 
-				file_ignore_patterns = { "%.git/", "node_modules/", "target/", "dbt_packages/" },
 				set_env = { COLORTERM = "truecolor" },
-				vimgrep_arguments = {
+				-- Exclusions passées à ripgrep (liste `excluded` en haut du fichier)
+				vimgrep_arguments = vim.list_extend({
 					"rg",
 					"--color=never",
 					"--no-heading",
@@ -60,9 +91,7 @@ return {
 					"--line-number",
 					"--column",
 					"--smart-case",
-					"--hidden",
-					"--glob=!.git/",
-				},
+				}, rg_filters),
 
 				mappings = {
 					i = {
@@ -79,12 +108,18 @@ return {
 				},
 			},
 			pickers = {
-				find_files = { hidden = true },
+				find_files = {
+					find_command = vim.list_extend({ "rg", "--files", "--color=never" }, rg_filters),
+				},
 				live_grep = {
-					-- Les espaces deviennent ".*" : « foo bar » trouve les lignes
-					-- contenant foo puis bar, sans exiger la phrase exacte
+					-- Recherche du texte tel quel : les caractères spéciaux des regex
+					-- sont échappés, sinon « ref( » est une regex invalide et ripgrep
+					-- ne renvoie rien. Les espaces deviennent ".*" : « foo bar »
+					-- trouve les lignes contenant foo puis bar.
+					-- Pour une vraie regex : <leader>F
 					on_input_filter_cb = function(prompt)
-						return { prompt = prompt:gsub("%s+", ".*") }
+						local escaped = prompt:gsub("[\\%.%+%*%?%(%)|%[%]{}%^%$]", "\\%0")
+						return { prompt = (escaped:gsub("%s+", ".*")) }
 					end,
 				},
 				buffers = { sort_mru = true, ignore_current_buffer = true },

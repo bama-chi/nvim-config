@@ -13,7 +13,8 @@ Dans Neovim, `:map` liste tous les raccourcis actifs, et `:Telescope keymaps` pe
 | Touche | Mode | Action |
 |---|---|---|
 | `Ctrl+f` ★ | n | Chercher un fichier |
-| `<leader>f` ★ | n | Grep dans le projet (`foo bar` trouve les lignes contenant `foo` puis `bar`) |
+| `<leader>f` ★ | n | Grep du texte tel quel dans le projet (`ref(` marche ; `foo bar` trouve les lignes contenant `foo` puis `bar`) |
+| `<leader>F` ★ | n | Grep **regex** dans le projet (ex. `ref\('lrr_(stg\|int)`) |
 | `<leader>w` ★ | n, v | Grep du mot sous le curseur / de la sélection |
 | `<leader>/` ★ | n | Chercher dans le fichier courant |
 | `<leader>b` ★ | n | Buffers ouverts (les plus récents d'abord) |
@@ -45,6 +46,8 @@ Actifs quand un serveur de langage est attaché (Lua, Python, dbt, YAML). `:chec
 |---|---|---|
 | `K` | n | Documentation de l'élément sous le curseur |
 | `gd` ★ | n | Aller à la définition (Telescope s'il y en a plusieurs) |
+| `Ctrl+w gd` ★ | n | Définition dans un **nouvel onglet** |
+| `Ctrl+w ]` | n | Définition dans un split horizontal |
 | `grr` ★ | n | Références, avec aperçu (Telescope) |
 | `gri` ★ | n | Implémentations (Telescope) |
 | `gO` ★ | n | Symboles du fichier (Telescope), pas disponible avec le serveur dbt |
@@ -80,7 +83,9 @@ Dans les `.sql` d'un projet dbt (filetype `dbt`, plugin dbt-ft.nvim).
 |---|---|---|
 | `gf` | n | Sur un `ref('…')` : ouvrir le modèle |
 | `%` | n | Sauter entre les tags d'un bloc Jinja (`{% if %}` → `{% else %}` → `{% endif %}`) |
-| `gd` ★ | n | Définition via le serveur dbt (modèles, sources, macros) |
+| `Ctrl+w gf` / `Ctrl+w f` | n | Sur un `ref('…')` : ouvrir le modèle dans un nouvel onglet / un split |
+| `gd` ★ | n | Définition via le serveur dbt : macros, modèles, sources (curseur sur le nom de la table, pas sur `source`) |
+| `Ctrl+w gd` ★ | n | Idem, dans un **nouvel onglet** |
 | `gcc` | n | Commenter la ligne (`{# #}` sur une ligne Jinja, `--` sinon) |
 | `:LspDbtCompile` | — | Afficher le SQL compilé du modèle |
 | `:LspDbtShow` | — | Exécuter le modèle et afficher ses 20 premières lignes |
