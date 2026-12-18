@@ -1,32 +1,29 @@
-
-return { 
+return {
 	"nvim-treesitter/nvim-treesitter",
-	branch = "master",
+	branch = "main",
+	-- La branche main ne supporte pas le lazy-loading
+	lazy = false,
 	build = ":TSUpdate",
-	event = { "BufReadPost", "BufNewFile" },
+	-- Mason fournit tree-sitter-cli (nécessaire pour compiler les parsers)
+	-- et doit avoir ajouté son bin/ au PATH avant l'installation
+	dependencies = { "williamboman/mason.nvim" },
 	config = function()
-		vim.opt.foldmethod = "expr"
-		vim.opt.foldexpr = "nvim_treesitter#foldexpr()"
-		vim.opt.foldenable = false
-		local config = require("nvim-treesitter.configs")
-		config.setup({
-			ensure_installed = {"lua", "python"},
-			highlight = {
-				enable = true,
-				additional_vim_regex_highlighting = false,
-			},
-			indent = {
-				enable = true
-			},
-			incremental_selection = {
-				enable = true,
-				keymaps = {
-					init_selection = "gnn",
-					node_incremental = "grn",
-					scope_incremental = "grc",
-					node_decremental = "grm",
-				},
-			},
+		-- Les parsers dbt et sql sont installés par dbt-ft.nvim
+		require("nvim-treesitter").install({ "lua", "python", "yaml" })
+
+		-- Le folding est configuré dans vim-options.lua (vim.treesitter.foldexpr)
+		vim.api.nvim_create_autocmd("FileType", {
+			callback = function(args)
+				-- dbt-ft.nvim démarre Tree-sitter et gère l'indentation lui-même
+				if vim.bo[args.buf].filetype == "dbt" then
+					return
+				end
+				-- Échoue silencieusement si aucun parser n'existe pour ce filetype
+				if not pcall(vim.treesitter.start, args.buf) then
+					return
+				end
+				vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+			end,
 		})
-	end
+	end,
 }

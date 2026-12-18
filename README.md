@@ -30,17 +30,24 @@ Testé sur Ubuntu (26.04). Adapter les noms de paquets pour une autre distributi
 ### 1. Prérequis système
 
 ```bash
-sudo apt-get install -y neovim git build-essential ripgrep unzip \
+sudo apt-get install -y git build-essential ripgrep unzip curl \
     python3-venv python3-pip
+```
+
+Neovim **≥ 0.12** est requis (nvim-treesitter `main`, dbt-ft.nvim). Le paquet apt d'Ubuntu 26.04 est en 0.11 et le PPA `neovim-ppa/stable` n'a pas de build pour `resolute` : installer l'archive officielle.
+
+```bash
+curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
+sudo rm -rf /opt/nvim-linux-x86_64 && sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
+echo 'export PATH="/opt/nvim-linux-x86_64/bin:$PATH"' >> ~/.bashrc
 ```
 
 Pourquoi chaque paquet :
 
 | Paquet | Utilisé par |
 |---|---|
-| `neovim` (≥ 0.11) | — |
 | `git` | lazy.nvim (clonage des plugins) |
-| `build-essential` (`gcc`, `make`) | Compilation de telescope-fzf-native et des parsers Treesitter |
+| `build-essential` (`gcc`, `make`) | Compilation de telescope-fzf-native et des parsers Treesitter (avec `tree-sitter-cli`, installé automatiquement par Mason) |
 | `ripgrep` (`rg`) | Telescope `live_grep` |
 | `unzip` | Mason (extraction des archives, ex. stylua) |
 | `python3-venv`, `python3-pip` | Mason crée un venv pour installer pylsp, black, isort — **sans `python3-venv`, ces installations échouent** avec `spawn: python3 failed with exit code 1` |
@@ -114,11 +121,11 @@ nvim --headless "+Lazy! sync" +qa
 
 ### 5. Installer les serveurs LSP et les formatters
 
-Mason installe `lua_ls` et `pylsp` automatiquement à la première ouverture d'un fichier, mais les formatters utilisés par none-ls doivent être installés explicitement :
+Mason installe `lua_ls`, `pylsp`, `dbt` et `yamlls` (ainsi que `tree-sitter-cli`) automatiquement à la première ouverture d'un fichier, mais les formatters utilisés par none-ls doivent être installés explicitement :
 
 ```bash
 nvim --headless "+Lazy! load mason.nvim" \
-    "+MasonInstall lua-language-server python-lsp-server stylua black isort" +qa
+    "+MasonInstall lua-language-server python-lsp-server dbt yaml-language-server tree-sitter-cli stylua black isort" +qa
 ```
 
 (En mode headless, `:MasonInstall` est synchrone — la commande attend la fin des installations.)
@@ -127,7 +134,7 @@ nvim --headless "+Lazy! load mason.nvim" \
 
 ```bash
 ls ~/.local/share/nvim/mason/bin/
-# attendu : black  isort  lua-language-server  pylsp  stylua
+# attendu : black  dbt  isort  lua-language-server  pylsp  stylua  tree-sitter  yaml-language-server
 ```
 
 Puis ouvrir un fichier Python : le LSP doit s'attacher (`:LspInfo`) et la sauvegarde (`:w`) doit reformater le fichier avec black/isort. `:checkhealth` donne un diagnostic complet.
@@ -147,7 +154,7 @@ Leader = `Espace`.
 | `<leader>ca` | n | LSP : actions de code |
 | `gcc` / `gbc` | n | Commenter la ligne / le bloc |
 | `gc` / `gb` | n, v | Commenter (opérateur / sélection) |
-| `gnn`, `grn`, `grm`, `grc` | n | Treesitter : sélection incrémentale |
+| `an` / `in` | v | Treesitter : étendre / réduire la sélection au nœud parent / enfant (natif Neovim 0.12+) |
 | `Alt+e` | i | Autopairs : fast wrap |
 | `Ctrl+j` / `Ctrl+k` | i | Complétion : élément suivant / précédent |
 | `Ctrl+Espace` | i | Complétion : déclencher |
@@ -165,7 +172,21 @@ Dans Neovim : `:Lazy` (plugins), `:Mason` (LSP/outils), `:TSUpdate` (parsers Tre
 
 ## Points d'attention / pièges connus
 
-- **nvim-treesitter est épinglé sur `branch = "master"`** dans `treesitter.lua`. La branche par défaut du dépôt est devenue `main`, une réécriture qui supprime l'ancienne API (`nvim-treesitter.configs`) utilisée par cette config. Sans l'épinglage, le plugin échoue au chargement avec `module 'nvim-treesitter.configs' not found`. La branche `master` est archivée mais fonctionnelle ; une migration vers la nouvelle API sera nécessaire à terme.
+- **nvim-treesitter est sur la branche `main`** (nouvelle API, sans `nvim-treesitter.configs`). Il ne supporte pas le lazy-loading. La coloration et l'indentation sont activées par un autocmd `FileType` dans `treesitter.lua`, et le folding dans `vim-options.lua`. La compilation des parsers demande `tree-sitter-cli`, fourni par Mason (installé automatiquement au démarrage) : au tout premier lancement sur une machine neuve, relancer `nvim` si un parser n'a pas pu être compilé.
+- **Keymaps LSP via `LspAttach`** : ils ne sont pas dans le `on_attach` de `vim.lsp.config("*")`, car un serveur qui définit son propre `on_attach` (comme `dbt`) le remplacerait.
 - **API LSP** : `lsp-config.lua` utilise l'API native `vim.lsp.config` / `vim.lsp.enable` de Neovim 0.11 (l'ancien framework `require('lspconfig')` est déprécié). nvim-lspconfig reste installé car il fournit les définitions des serveurs. mason-lspconfig (v2) active automatiquement les serveurs installés ; `stylua` est exclu de cette activation car c'est un formatter (none-ls), pas un serveur LSP.
 - **Le formatage LSP est désactivé volontairement** (`documentFormattingProvider = false` dans `lsp-config.lua`) : c'est none-ls (stylua, black, isort) qui formate, via un autocmd `BufWritePre`.
 - **Undo persistant** : l'historique d'annulation survit à la fermeture, stocké dans `~/.local/share/nvim/undodir` (créé automatiquement).
+
+## dbt
+
+Basé sur [The ultimate dbt setup guide for Neovim in 2026](https://medium.com/@dobs.tx/the-ultimate-dbt-setup-guide-for-neovim-in-2026-26865d44cb11).
+
+- **[dbt-ft.nvim](https://github.com/dobsontom/dbt-ft.nvim)** (`lua/plugins/dbt.lua`) : les `.sql` situés sous un `dbt_project.yml` ont le filetype `dbt` (coloration Jinja + SQL), sauf la sortie compilée dans `target/`. Il ajoute aussi : `gf` sur un `ref()` ouvre le modèle, `%` saute entre les tags `{% if %}`…`{% endif %}`, `gc` commente en `{# #}` sur les lignes Jinja, et l'indentation suit la config SQLFluff du projet. Il ne doit pas être lazy-loadé.
+- **Serveur `dbt`** (`dbt lsp`, fourni par **dbt v2** via Mason) : go-to-definition, lint en direct, `:LspDbtCompile` (SQL compilé) et `:LspDbtShow` (20 premières lignes du modèle, exécuté sur le warehouse). Il est lancé avec `--no-manage-state --lint-enabled true`.
+- **yamlls** : dbt-ft.nvim lui fournit les schémas dbt pour `schema.yml`, `dbt_project.yml`, `packages.yml`, etc. (validation, complétion, hover).
+- **Formatage** : après chaque `:w` sur un modèle, un autocmd lance `dbt format` puis recharge le buffer. Le formatage par le serveur est désactivé, car en dbt 2.0 il réécrit le fichier sur disque et pas le buffer.
+
+Pièges :
+- Le `dbt` d'un virtualenv (dbt Core 1.x) n'a pas de commande `lsp`. Dans Neovim, Mason met son `bin/` en tête du PATH, donc c'est bien le dbt v2 de Mason qui est utilisé.
+- Diagnostic : `:set filetype?` doit afficher `dbt`, et `:checkhealth dbt-ft` vérifie les parsers, la config du serveur et la commande `dbt lsp`.
