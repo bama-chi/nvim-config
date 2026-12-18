@@ -66,9 +66,24 @@ return {
 					end
 
 					local opts = { noremap = true, silent = true, buffer = bufnr }
-					vim.keymap.set("n", "K", vim.lsp.buf.hover, opts)
-					vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
-					vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, opts)
+					local function map(lhs, rhs, desc)
+						vim.keymap.set("n", lhs, rhs, vim.tbl_extend("force", opts, { desc = desc }))
+					end
+					local function picker(name)
+						return function()
+							require("telescope.builtin")[name]()
+						end
+					end
+					map("K", vim.lsp.buf.hover, "LSP : documentation")
+					map("<leader>ca", vim.lsp.buf.code_action, "LSP : actions de code")
+					-- Navigation via Telescope (aperçu du code) ; gd saute directement
+					-- s'il n'y a qu'un seul résultat. grr, gri et gO remplacent les
+					-- raccourcis natifs de Neovim, qui ouvrent la quickfix.
+					map("gd", picker("lsp_definitions"), "LSP : définition")
+					map("grr", picker("lsp_references"), "LSP : références")
+					map("gri", picker("lsp_implementations"), "LSP : implémentations")
+					map("gO", picker("lsp_document_symbols"), "LSP : symboles du fichier")
+					map("<leader>S", picker("lsp_dynamic_workspace_symbols"), "LSP : symboles du projet")
 				end,
 			})
 
@@ -118,15 +133,43 @@ return {
 
 			-- Configuration des diagnostics
 			vim.diagnostic.config({
-				virtual_text = false,
+				-- Message affiché en fin de ligne, uniquement sur la ligne du
+				-- curseur (les autres lignes gardent juste le signe en marge)
+				virtual_text = { current_line = true, spacing = 4, prefix = "●" },
 				severity_sort = true,
+				-- Pas de mise à jour pendant la frappe, seulement en sortant du mode insertion
+				update_in_insert = false,
+				-- Icônes Nerd Font en marge (codes Unicode : les glyphes privés se
+				-- perdent facilement au copier-coller)
+				signs = {
+					text = {
+						[vim.diagnostic.severity.ERROR] = "\u{F057}",
+						[vim.diagnostic.severity.WARN] = "\u{F071}",
+						[vim.diagnostic.severity.INFO] = "\u{F05A}",
+						[vim.diagnostic.severity.HINT] = "\u{F0335}",
+					},
+				},
 				float = {
 					border = "rounded",
-					source = "always",
+					source = true,
 					header = "",
 					prefix = "",
 				},
+				-- ]d / [d : sauter au diagnostic suivant / précédent et
+				-- afficher son message complet dans une fenêtre flottante
+				jump = {
+					on_jump = function(diagnostic, bufnr)
+						if diagnostic then
+							vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+						end
+					end,
+				},
 			})
+
+			-- Message complet des diagnostics de la ligne dans une fenêtre flottante
+			vim.keymap.set("n", "<leader>e", function()
+				vim.diagnostic.open_float({ scope = "line" })
+			end, { desc = "Diagnostics de la ligne" })
 		end,
 	},
 }

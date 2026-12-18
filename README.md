@@ -147,11 +147,26 @@ Leader = `Espace`.
 |---|---|---|
 | `Ctrl+f` | n | Telescope : chercher un fichier |
 | `<leader>f` | n | Telescope : grep dans le projet (ripgrep) |
+| `<leader>w` | n, v | Telescope : grep du mot sous le curseur / de la sélection |
+| `<leader>/` | n | Telescope : chercher dans le fichier courant |
+| `<leader>b` | n | Telescope : buffers ouverts |
+| `<leader>d` | n | Telescope : diagnostics du projet |
+| `<leader>r` | n | Telescope : rouvrir la dernière recherche |
+| `Ctrl+j` / `Ctrl+k` | i (Telescope) | Résultat suivant / précédent |
+| `Ctrl+d` / `Ctrl+u` | i (Telescope) | Défiler l'aperçu |
+| `Ctrl+q` | i (Telescope) | Envoyer les résultats (ou la sélection `Tab`) dans la quickfix |
+| `Échap` | i (Telescope) | Fermer |
 | `Ctrl+n` | n | Neo-tree : ouvrir l'explorateur à gauche |
 | `<leader>u` | n | Undotree : basculer l'historique d'annulation |
 | `K` | n | LSP : documentation sous le curseur |
-| `gd` | n | LSP : aller à la définition |
+| `gd` | n | LSP : aller à la définition (Telescope s'il y en a plusieurs) |
+| `grr` | n | LSP : références (Telescope) |
+| `gri` | n | LSP : implémentations (Telescope) |
+| `gO` | n | LSP : symboles du fichier (Telescope) |
+| `<leader>S` | n | LSP : symboles du projet (Telescope) |
 | `<leader>ca` | n | LSP : actions de code |
+| `]d` / `[d` | n | Diagnostic suivant / précédent, avec son message complet en fenêtre flottante |
+| `<leader>e` | n | Messages complets des diagnostics de la ligne (fenêtre flottante) |
 | `gcc` / `gbc` | n | Commenter la ligne / le bloc |
 | `gc` / `gb` | n, v | Commenter (opérateur / sélection) |
 | `an` / `in` | v | Treesitter : étendre / réduire la sélection au nœud parent / enfant (natif Neovim 0.12+) |
