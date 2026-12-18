@@ -16,6 +16,7 @@ vim.opt.rtp:prepend(lazypath)
 
 
 require("vim-options")
+require("tabline")
 require('lazy').setup("plugins")
 
 
